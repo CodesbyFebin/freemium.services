@@ -151,7 +151,7 @@ function mapToolToSearchEntry(tool, lastmod, isFeatured) {
     title: tool.name,
     category: tool.category,
     lastmod: lastmod,
-    description: tool.description.replace(/[#*`]/g, '').slice(0, 100),
+    description: tool.description.replace(/[#*`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100),
     isFeatured: isFeatured,
     alternatives: tool.alternatives || [],
     install: tool.install || ''
@@ -1196,3 +1196,4 @@ module.exports = {
   validateTool,
   linkify
 };
+

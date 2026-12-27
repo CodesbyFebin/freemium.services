@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { mapToolToSearchEntry } = require('../builder');
+const { mapToolToSearchEntry } = require('./builder');
 
-test('mapToolToSearchEntry correctly transforms tool data', (t) => {
+test('mapToolToSearchEntry correctly transforms tool data', () => {
     const mockTool = {
         id: 'ollama',
         name: 'Ollama',
@@ -28,7 +28,7 @@ test('mapToolToSearchEntry correctly transforms tool data', (t) => {
     assert.ok(!entry.description.includes('#'), 'Should strip headers');
     assert.ok(!entry.description.includes('*'), 'Should strip bold indicators');
     assert.ok(!entry.description.includes('`'), 'Should strip code ticks');
-    assert.strictEqual(entry.description, ' Ollama Run LLMs locally with one command.');
+    assert.strictEqual(entry.description, 'Ollama Run LLMs locally with one command.');
 
     // Check array handling
     assert.deepStrictEqual(entry.alternatives, ['vllm']);
