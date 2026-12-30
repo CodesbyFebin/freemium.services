@@ -316,8 +316,13 @@ try {
 }
 
 // --- Helpers ---
+// Comparison pages are emitted only by the English build.
+function pageLanguages(pagePath) {
+  return pagePath.startsWith('/compare/') ? ['en'] : LANGUAGES;
+}
+
 function generateHreflangTags(pagePath) {
-  return LANGUAGES.map(lang => {
+  return pageLanguages(pagePath).map(lang => {
     // The 'en' version is hosted at root, others in subdirectories
     const langPath = lang === 'en' ? pagePath : `/${lang}${pagePath}`;
     return `<link rel="alternate" hreflang="${lang}" href="${SITE_URL}${langPath}">`;
@@ -1027,7 +1032,7 @@ async function build() {
 ${urls.map(u => `  <url>
     <loc>${SITE_URL}${langPrefix ? `/${langPrefix}` : ''}${u.loc}</loc>
     <lastmod>${u.lastmod}</lastmod>
-${u.priority ? `    <priority>${u.priority}</priority>\n` : ''}${LANGUAGES.map(lang => {
+${u.priority ? `    <priority>${u.priority}</priority>\n` : ''}${pageLanguages(u.loc).map(lang => {
       const lp = lang === 'en' ? '' : `/${lang}`;
       return `    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE_URL}${lp}${u.loc}" />`;
     }).join('\n')}
@@ -1058,8 +1063,8 @@ ${imageUrls.map(item => `  <url>
 
   // 6e. Multilingual Sitemaps (Regional targeting for Indian developer market)
   LANGUAGES.filter(l => l !== 'en').forEach(lang => {
-    // For multilingual sitemaps, we need to pass all URLs, not just a subset.
-    writeSitemap(allSitemapUrls, `sitemap-${lang}.xml`, lang);
+    const localizedUrls = allSitemapUrls.filter(({ loc }) => pageLanguages(loc).includes(lang));
+    writeSitemap(localizedUrls, `sitemap-${lang}.xml`, lang);
   });
 
   // 6f. Blog, Features, News Fallbacks (Copy static or generate placeholder)
@@ -1175,7 +1180,7 @@ Host: freemium.services`;
   // 7. Build Report Metrics
   const buildReport = {
     tools: toolsCount, categories: catCount, comparisonPages: compCount,
-    localizedPages: totalPages * LANGUAGES.length,
+    localizedPages: allSitemapUrls.reduce((count, { loc }) => count + pageLanguages(loc).length, 0),
     generatedAt: new Date().toISOString()
   };
   fs.writeFileSync(path.join(outDir, 'build-report.json'), JSON.stringify(buildReport, null, 2));
