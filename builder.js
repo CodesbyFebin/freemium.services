@@ -321,6 +321,12 @@ function pageLanguages(pagePath) {
   return pagePath.startsWith('/compare/') ? ['en'] : LANGUAGES;
 }
 
+function escapeXml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+  })[char]);
+}
+
 function generateHreflangTags(pagePath) {
   return pageLanguages(pagePath).map(lang => {
     // The 'en' version is hosted at root, others in subdirectories
@@ -1052,10 +1058,10 @@ ${u.priority ? `    <priority>${u.priority}</priority>\n` : ''}${pageLanguages(u
   const imgXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${imageUrls.map(item => `  <url>
-    <loc>${SITE_URL}${item.loc}</loc>
+    <loc>${escapeXml(SITE_URL + item.loc)}</loc>
     <image:image>
-      <image:loc>${SITE_URL}${item.img}</image:loc>
-      <image:title>${item.title}</image:title>
+      <image:loc>${escapeXml(SITE_URL + item.img)}</image:loc>
+      <image:title>${escapeXml(item.title)}</image:title>
     </image:image>
   </url>`).join('\n')}
 </urlset>`;
@@ -1067,16 +1073,11 @@ ${imageUrls.map(item => `  <url>
     writeSitemap(localizedUrls, `sitemap-${lang}.xml`, lang);
   });
 
-  // 6f. Blog, Features, News Fallbacks (Copy static or generate placeholder)
-  ['blog', 'features', 'news'].forEach(type => {
-    const filename = `sitemap-${type}.xml`;
-    const sourcePath = path.join(__dirname, filename);
-    if (fs.existsSync(sourcePath)) {
-      fs.copyFileSync(sourcePath, path.join(outDir, filename));
-    } else {
-      writeSitemap([], filename);
-    }
-  });
+  // This build has no blog, features or news routes. Keep historical
+  // sources in the repository, and remove only our stale generated copies.
+  for (const name of ['sitemap-blog.xml', 'sitemap-features.xml', 'sitemap-news.xml']) {
+    fs.rmSync(path.join(outDir, name), { force: true });
+  }
 
   // 6c. Sitemap Index (The Master Link for GSC)
   const sitemapIndex = `<?xml version="1.0" encoding="UTF-8"?>
@@ -1086,9 +1087,6 @@ ${imageUrls.map(item => `  <url>
   <sitemap><loc>${SITE_URL}/sitemap-tools.xml</loc></sitemap>
   <sitemap><loc>${SITE_URL}/sitemap-knowledge.xml</loc></sitemap>
   <sitemap><loc>${SITE_URL}/sitemap-comparisons.xml</loc></sitemap>
-  <sitemap><loc>${SITE_URL}/sitemap-blog.xml</loc></sitemap>
-  <sitemap><loc>${SITE_URL}/sitemap-features.xml</loc></sitemap>
-  <sitemap><loc>${SITE_URL}/sitemap-news.xml</loc></sitemap>
   <sitemap><loc>${SITE_URL}/sitemap-images.xml</loc></sitemap>
   ${LANGUAGES.filter(l => l !== 'en').map(l => `<sitemap><loc>${SITE_URL}/sitemap-${l}.xml</loc></sitemap>`).join('\n  ')}
   <sitemap><loc>${SITE_URL}/sitemap.xml</loc></sitemap>
@@ -1152,9 +1150,6 @@ Sitemap: ${SITE_URL}/sitemap-categories.xml
 Sitemap: ${SITE_URL}/sitemap-tools.xml
 Sitemap: ${SITE_URL}/sitemap-knowledge.xml
 Sitemap: ${SITE_URL}/sitemap-comparisons.xml
-Sitemap: ${SITE_URL}/sitemap-blog.xml
-Sitemap: ${SITE_URL}/sitemap-features.xml
-Sitemap: ${SITE_URL}/sitemap-news.xml
 Sitemap: ${SITE_URL}/sitemap-images.xml
 Sitemap: ${SITE_URL}/sitemap-hi.xml
 Sitemap: ${SITE_URL}/sitemap-ta.xml
